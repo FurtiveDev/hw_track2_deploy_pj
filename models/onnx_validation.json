@@ -1,0 +1,52 @@
+{
+  "in_features": 40,
+  "test_samples": 6000,
+  "prune_amount": 0.3,
+  "pruned_layers": 4,
+  "actual_sparsity": 0.3000259875259875,
+  "equivalence_passed": true,
+  "variants": {
+    "pytorch_fp32": {
+      "path": "models/credit_nn.pt",
+      "size_kb": 68.09,
+      "roc_auc": 0.7719318162943143,
+      "precision": 0.6593707250341997,
+      "recall": 0.3632253202712886,
+      "f1": 0.4684159378036929,
+      "max_abs_diff_vs_pt": 0.0,
+      "mean_abs_diff_vs_pt": 0.0
+    },
+    "onnx_fp32": {
+      "path": "models/credit_nn.onnx",
+      "size_kb": 64.57,
+      "roc_auc": 0.7719318162943143,
+      "precision": 0.6593707250341997,
+      "recall": 0.3632253202712886,
+      "f1": 0.4684159378036929,
+      "max_abs_diff_vs_pt": 1.1920928955078125e-07,
+      "mean_abs_diff_vs_pt": 1.585545561511026e-08
+    },
+    "onnx_int8": {
+      "path": "models/credit_nn_int8.onnx",
+      "size_kb": 24.02,
+      "roc_auc": 0.7696150390795397,
+      "precision": 0.6603518267929634,
+      "recall": 0.3677467972871138,
+      "f1": 0.4724104549854792,
+      "max_abs_diff_vs_pt": 0.24296274781227112,
+      "mean_abs_diff_vs_pt": 0.01031025592237711
+    },
+    "onnx_pruned": {
+      "path": "models/credit_nn_pruned.onnx",
+      "size_kb": 64.57,
+      "roc_auc": 0.7694098325918217,
+      "precision": 0.6514954486345904,
+      "recall": 0.3775433308214017,
+      "f1": 0.4780534351145038,
+      "max_abs_diff_vs_pt": 0.12789732217788696,
+      "mean_abs_diff_vs_pt": 0.020740121603012085
+    }
+  },
+  "int8_compression_vs_onnx_fp32": 2.69,
+  "int8_compression_vs_pt": 2.83
+}
