@@ -1,0 +1,10 @@
+# Легкие runtime-зависимости для production Docker-образа API (без torch/CUDA/mlflow/pytest)
+numpy>=1.26,<3.0
+pandas>=2.0,<3.0
+scikit-learn>=1.4
+joblib>=1.3
+onnxruntime>=1.19
+fastapi>=0.111
+uvicorn>=0.30
+pydantic>=2.0
+prometheus-client>=0.20
