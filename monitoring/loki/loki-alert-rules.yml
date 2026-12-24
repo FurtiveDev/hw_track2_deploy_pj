@@ -1,0 +1,12 @@
+groups:
+  - name: credit_scoring_log_alerts
+    rules:
+      - alert: LogErrorSpike
+        expr: >
+          sum(rate({job="credit-scoring-logs", level="ERROR"}[5m])) > 0.5
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Всплеск ERROR-логов в сервисе скоринга"
+          description: "Интенсивность сообщений уровня ERROR превышает 0.5/с в течение 3 минут."

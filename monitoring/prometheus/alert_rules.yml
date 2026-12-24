@@ -1,0 +1,69 @@
+groups:
+  - name: credit_scoring_alerts
+    rules:
+      - alert: ServiceDown
+        expr: up{job="credit-scoring-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Сервис кредитного скоринга недоступен"
+          description: "Target {{ $labels.instance }} не отвечает на /metrics более 1 минуты."
+          runbook: "monitoring/RUNBOOK.md#servicedown"
+
+      - alert: HighErrorRate
+        expr: >
+          sum(rate(pd_scoring_requests_total{status=~"5.."}[5m]))
+          / clamp_min(sum(rate(pd_scoring_requests_total[5m])), 1e-6) > 0.02
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Высокая доля ошибок 5xx (> 2%)"
+          description: "Текущая доля ошибок 5xx превышает 2% в течение 2 минут."
+          runbook: "monitoring/RUNBOOK.md#higherrorrate"
+
+      - alert: HighLatencyP95
+        expr: >
+          histogram_quantile(
+            0.95,
+            sum(rate(pd_scoring_request_latency_seconds_bucket{endpoint="/predict"}[5m])) by (le)
+          ) > 0.25
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Повышенная задержка p95 (> 250 мс)"
+          description: "95-й перцентиль времени ответа /predict превышает 250 мс."
+          runbook: "monitoring/RUNBOOK.md#highlatencyp95"
+
+      - alert: DataDriftDetected
+        expr: pd_scoring_data_drift_share > 0.3
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Обнаружен дрифт входных данных"
+          description: "Доля признаков с дрифтом превышает 30% (текущее значение: {{ $value }})."
+          runbook: "monitoring/RUNBOOK.md#datadriftdetected"
+
+      - alert: ModelPerformanceDecay
+        expr: pd_scoring_model_roc_auc < 0.72
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Деградация качества модели (ROC-AUC < 0.72)"
+          description: "Оцененный ROC-AUC упал ниже порога 0.72 (текущее значение: {{ $value }})."
+          runbook: "monitoring/RUNBOOK.md#modelperformancedecay"
+
+      - alert: HighCPUUsage
+        expr: >
+          rate(process_cpu_seconds_total{job="credit-scoring-api"}[5m]) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокая загрузка CPU API-контейнера"
+          description: "Загрузка CPU превышает 85% от одного ядра более 5 минут."
+          runbook: "monitoring/RUNBOOK.md#highcpuusage"

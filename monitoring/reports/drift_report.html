@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Отчет по дрифту и качеству модели</title>
+  <style>
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 28px; color: #1e293b;
+           background: #f8fafc; }
+    h1 { color: #1b365d; }
+    .meta { background: white; border: 1px solid #cbd5e1; border-radius: 8px;
+             padding: 14px 18px; margin-bottom: 18px; }
+    table { border-collapse: collapse; width: 100%; background: white; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: right; font-size: 13px; }
+    th:first-child, td:first-child { text-align: left; }
+    th { background: #1b365d; color: white; }
+  </style>
+</head>
+<body>
+  <h1>Отчет мониторинга дрифта и деградации модели</h1>
+  <div class="meta">
+    <div><strong>Дата:</strong> 2026-12-20T01:44:37.765003+00:00</div>
+    <div><strong>Движок:</strong> scipy_psi_ks_fallback (ImportError: cannot import name &#x27;infer_dtype_from_object&#x27; from &#x27;pandas.core.dtypes.common&#x27; (&lt;local_path&gt;))</div>
+    <div><strong>Доля признаков с дрифтом:</strong> 46.15% (порог 30%)</div>
+    <div><strong>Макс. PSI:</strong> 0.2603</div>
+    <div><strong>Prediction drift PSI:</strong> 0.0599</div>
+    <div><strong>Concept drift (сдвиг доли дефолтов):</strong>
+      +0.0367</div>
+    <div><strong>ROC-AUC (ref / cur):</strong>
+      0.7860 / 0.7062
+      (падение 0.0798)</div>
+    <div><strong>Рекомендация переобучения:</strong> ДА</div>
+  </div>
+  <table>
+    <thead>
+      <tr><th>Признак</th><th>PSI</th><th>KS</th><th>p-value</th>
+      <th>Ref mean</th><th>Cur mean</th><th>Статус</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>LIMIT_BAL</td><td>0.2603</td><td>0.1407</td><td>2.75e-26</td><td>165980.00</td><td>131585.56</td><td style='color:#b91c1c;font-weight:700'>DRIFT</td></tr><tr><td>AGE</td><td>0.0574</td><td>0.0887</td><td>1.11e-10</td><td>35.75</td><td>34.16</td><td style='color:#b91c1c;font-weight:700'>DRIFT</td></tr><tr><td>PAY_0</td><td>0.1364</td><td>0.1597</td><td>8.89e-34</td><td>-0.03</td><td>0.28</td><td style='color:#b91c1c;font-weight:700'>DRIFT</td></tr><tr><td>PAY_2</td><td>0.0037</td><td>0.0250</td><td>3.06e-01</td><td>-0.12</td><td>-0.15</td><td style='color:#166534;font-weight:700'>OK</td></tr><tr><td>BILL_AMT1</td><td>0.0211</td><td>0.0587</td><td>6.53e-05</td><td>53837.02</td><td>63303.06</td><td style='color:#166534;font-weight:700'>OK</td></tr><tr><td>BILL_AMT2</td><td>0.0136</td><td>0.0373</td><td>3.05e-02</td><td>52102.35</td><td>47590.26</td><td style='color:#166534;font-weight:700'>OK</td></tr><tr><td>PAY_AMT1</td><td>0.0101</td><td>0.0397</td><td>1.78e-02</td><td>5930.15</td><td>5717.20</td><td style='color:#166534;font-weight:700'>OK</td></tr><tr><td>pay_mean_delay</td><td>0.0050</td><td>0.1087</td><td>7.73e-16</td><td>-0.16</td><td>-0.15</td><td style='color:#b91c1c;font-weight:700'>DRIFT</td></tr><tr><td>pay_max_delay</td><td>0.1677</td><td>0.1347</td><td>4.03e-24</td><td>0.44</td><td>0.64</td><td style='color:#b91c1c;font-weight:700'>DRIFT</td></tr><tr><td>pay_late_count</td><td>0.1037</td><td>0.1347</td><td>4.03e-24</td><td>0.83</td><td>0.98</td><td style='color:#b91c1c;font-weight:700'>DRIFT</td></tr><tr><td>bill_total</td><td>0.0077</td><td>0.0270</td><td>2.24e-01</td><td>285871.72</td><td>274682.15</td><td style='color:#166534;font-weight:700'>OK</td></tr><tr><td>pay_total</td><td>0.0083</td><td>0.0330</td><td>7.62e-02</td><td>32615.98</td><td>31822.04</td><td style='color:#166534;font-weight:700'>OK</td></tr><tr><td>pay_to_bill_ratio</td><td>0.0234</td><td>0.0450</td><td>4.59e-03</td><td>32.75</td><td>15.67</td><td style='color:#166534;font-weight:700'>OK</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>

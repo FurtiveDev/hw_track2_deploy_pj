@@ -1,0 +1,152 @@
+{
+  "generated_at": "2026-12-20T01:44:37.765003+00:00",
+  "engine": "scipy_psi_ks_fallback (ImportError: cannot import name 'infer_dtype_from_object' from 'pandas.core.dtypes.common' (<local_path>))",
+  "reference_rows": 3000,
+  "current_rows": 3000,
+  "drift_share": 0.4615,
+  "drift_share_threshold": 0.3,
+  "max_psi": 0.2603,
+  "prediction_drift_psi": 0.0599,
+  "drifted_features": [
+    "LIMIT_BAL",
+    "AGE",
+    "PAY_0",
+    "pay_mean_delay",
+    "pay_max_delay",
+    "pay_late_count"
+  ],
+  "concept_drift": {
+    "reference_target_rate": 0.2213,
+    "current_target_rate": 0.258,
+    "delta_target_rate": 0.0367,
+    "detected": true
+  },
+  "performance": {
+    "reference_roc_auc": 0.786,
+    "current_roc_auc": 0.7062,
+    "roc_auc_drop": 0.0798,
+    "reference_f1": 0.479,
+    "current_f1": 0.4406,
+    "decay_detected": true
+  },
+  "retrain_recommended": true,
+  "feature_reports": [
+    {
+      "feature": "LIMIT_BAL",
+      "psi": 0.2603,
+      "ks_stat": 0.1407,
+      "ks_pvalue": 2.7502365635904804e-26,
+      "ref_mean": 165980.0,
+      "cur_mean": 131585.558,
+      "drift_detected": true
+    },
+    {
+      "feature": "AGE",
+      "psi": 0.0574,
+      "ks_stat": 0.0887,
+      "ks_pvalue": 1.1124996155760298e-10,
+      "ref_mean": 35.754,
+      "cur_mean": 34.161,
+      "drift_detected": true
+    },
+    {
+      "feature": "PAY_0",
+      "psi": 0.1364,
+      "ks_stat": 0.1597,
+      "ks_pvalue": 8.893316260224855e-34,
+      "ref_mean": -0.025,
+      "cur_mean": 0.279,
+      "drift_detected": true
+    },
+    {
+      "feature": "PAY_2",
+      "psi": 0.0037,
+      "ks_stat": 0.025,
+      "ks_pvalue": 0.3056418805655076,
+      "ref_mean": -0.115,
+      "cur_mean": -0.15,
+      "drift_detected": false
+    },
+    {
+      "feature": "BILL_AMT1",
+      "psi": 0.0211,
+      "ks_stat": 0.0587,
+      "ks_pvalue": 6.530815960434323e-05,
+      "ref_mean": 53837.021,
+      "cur_mean": 63303.064,
+      "drift_detected": false
+    },
+    {
+      "feature": "BILL_AMT2",
+      "psi": 0.0136,
+      "ks_stat": 0.0373,
+      "ks_pvalue": 0.030547750562873534,
+      "ref_mean": 52102.35,
+      "cur_mean": 47590.261,
+      "drift_detected": false
+    },
+    {
+      "feature": "PAY_AMT1",
+      "psi": 0.0101,
+      "ks_stat": 0.0397,
+      "ks_pvalue": 0.01781635829387116,
+      "ref_mean": 5930.154,
+      "cur_mean": 5717.201,
+      "drift_detected": false
+    },
+    {
+      "feature": "pay_mean_delay",
+      "psi": 0.005,
+      "ks_stat": 0.1087,
+      "ks_pvalue": 7.729645019337064e-16,
+      "ref_mean": -0.158,
+      "cur_mean": -0.148,
+      "drift_detected": true
+    },
+    {
+      "feature": "pay_max_delay",
+      "psi": 0.1677,
+      "ks_stat": 0.1347,
+      "ks_pvalue": 4.028363140129464e-24,
+      "ref_mean": 0.44,
+      "cur_mean": 0.644,
+      "drift_detected": true
+    },
+    {
+      "feature": "pay_late_count",
+      "psi": 0.1037,
+      "ks_stat": 0.1347,
+      "ks_pvalue": 4.028363140129464e-24,
+      "ref_mean": 0.831,
+      "cur_mean": 0.977,
+      "drift_detected": true
+    },
+    {
+      "feature": "bill_total",
+      "psi": 0.0077,
+      "ks_stat": 0.027,
+      "ks_pvalue": 0.22421152225681446,
+      "ref_mean": 285871.724,
+      "cur_mean": 274682.151,
+      "drift_detected": false
+    },
+    {
+      "feature": "pay_total",
+      "psi": 0.0083,
+      "ks_stat": 0.033,
+      "ks_pvalue": 0.07623334614928251,
+      "ref_mean": 32615.983,
+      "cur_mean": 31822.039,
+      "drift_detected": false
+    },
+    {
+      "feature": "pay_to_bill_ratio",
+      "psi": 0.0234,
+      "ks_stat": 0.045,
+      "ks_pvalue": 0.004594518150665232,
+      "ref_mean": 32.751,
+      "cur_mean": 15.667,
+      "drift_detected": false
+    }
+  ]
+}

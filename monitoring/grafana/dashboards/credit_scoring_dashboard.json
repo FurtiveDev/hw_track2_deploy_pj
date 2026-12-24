@@ -1,0 +1,126 @@
+{
+  "id": null,
+  "uid": "pd-scoring-mlops",
+  "title": "PD Credit Scoring - Production & ML Monitoring",
+  "tags": ["mlops", "credit-scoring", "onnx"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Запросы в секунду (RPS) по версиям модели",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        {
+          "expr": "sum(rate(pd_scoring_requests_total[1m])) by (model_version)",
+          "legendFormat": "{{model_version}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Доля ошибок 5xx (%)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        {
+          "expr": "100 * sum(rate(pd_scoring_requests_total{status=~\"5..\"}[5m])) / clamp_min(sum(rate(pd_scoring_requests_total[5m])), 1e-6)",
+          "legendFormat": "5xx %"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Задержка /predict (p50, p95, p99, сек)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(pd_scoring_request_latency_seconds_bucket{endpoint=\"/predict\"}[5m])) by (le))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(pd_scoring_request_latency_seconds_bucket{endpoint=\"/predict\"}[5m])) by (le))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(pd_scoring_request_latency_seconds_bucket{endpoint=\"/predict\"}[5m])) by (le))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Распределение A/B-трафика по моделям",
+      "type": "piechart",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        {
+          "expr": "sum(pd_scoring_predictions_total) by (model_version)",
+          "legendFormat": "{{model_version}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Доля признаков с data drift",
+      "type": "gauge",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": { "defaults": { "min": 0, "max": 1 } },
+      "targets": [
+        { "expr": "pd_scoring_data_drift_share", "legendFormat": "drift share" }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Текущий ROC-AUC (мониторинг качества)",
+      "type": "gauge",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": { "defaults": { "min": 0.5, "max": 1.0 } },
+      "targets": [
+        { "expr": "pd_scoring_model_roc_auc", "legendFormat": "ROC-AUC" }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Максимальный PSI по признакам",
+      "type": "stat",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "pd_scoring_max_psi", "legendFormat": "max PSI" }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Потребление CPU и памяти контейнера",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 23 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "rate(process_cpu_seconds_total{job=\"credit-scoring-api\"}[5m])", "legendFormat": "CPU cores" },
+        { "expr": "process_resident_memory_bytes{job=\"credit-scoring-api\"} / 1048576", "legendFormat": "RSS MB" }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Журнал ошибок приложения (Loki)",
+      "type": "logs",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 31 },
+      "datasource": { "type": "loki", "uid": "Loki" },
+      "targets": [
+        { "expr": "{job=\"credit-scoring-logs\"} |= \"ERROR\"", "refId": "A" }
+      ]
+    }
+  ]
+}
