@@ -1,0 +1,76 @@
+name: Deploy to Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Verified Docker image tag for production"
+        required: true
+        default: "latest"
+
+jobs:
+  deploy-production:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ secrets.KUBECONFIG_PROD }}
+        run: |
+          mkdir -p "$HOME/.kube"
+          printf "%s" "${KUBECONFIG_B64}" | base64 -d > "$HOME/.kube/config"
+          chmod 600 "$HOME/.kube/config"
+
+      - name: Apply production manifests with target image
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          IMAGE_TAG: ${{ github.event.inputs.image_tag }}
+        run: |
+          OWNER_LOWER=$(echo "${REPO_OWNER}" | tr '[:upper:]' '[:lower:]')
+          kubectl apply -f deployment/kubernetes/namespace.yaml
+          kubectl apply -f deployment/kubernetes/ml-training-namespace.yaml
+          kubectl apply -f deployment/kubernetes/configmap.yaml
+          kubectl apply -f deployment/kubernetes/services.yaml
+          kubectl apply -f deployment/kubernetes/ingress.yaml
+          kubectl apply -f deployment/kubernetes/hpa.yaml
+          kubectl apply -f deployment/kubernetes/networkpolicy.yaml
+          kubectl apply -f deployment/kubernetes/pdb.yaml
+          kubectl apply -f deployment/kubernetes/backend-deployment.yaml
+          kubectl apply -f deployment/kubernetes/frontend-deployment.yaml
+          kubectl set image deployment/credit-scoring-backend \
+            "api=ghcr.io/${OWNER_LOWER}/credit-scoring-backend:${IMAGE_TAG}" \
+            -n credit-scoring
+          kubectl set image deployment/credit-scoring-frontend \
+            "nginx=ghcr.io/${OWNER_LOWER}/credit-scoring-frontend:${IMAGE_TAG}" \
+            -n credit-scoring
+
+      - name: Verify rollout
+        run: |
+          kubectl rollout status deployment/credit-scoring-backend -n credit-scoring --timeout=240s
+          kubectl rollout status deployment/credit-scoring-frontend -n credit-scoring --timeout=180s
+
+      - name: Post-deploy monitoring gate (SLO check)
+        env:
+          PROMETHEUS_URL: ${{ secrets.PROMETHEUS_URL }}
+        run: |
+          if [ -n "${PROMETHEUS_URL}" ]; then
+            QUERY='sum(rate(pd_scoring_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(pd_scoring_requests_total[5m])), 1e-6)'
+            ERR_RATE=$(curl -sf "${PROMETHEUS_URL}/api/v1/query" \
+              --data-urlencode "query=${QUERY}" \
+              | python3 -c "import sys,json; r=json.load(sys.stdin)['data']['result']; print(r[0]['value'][1] if r else 0)")
+            echo "Observed 5xx error rate: ${ERR_RATE}"
+            ERR_RATE="${ERR_RATE}" python3 -c "import os,sys; sys.exit(1 if float(os.environ['ERR_RATE']) > 0.01 else 0)"
+          else
+            echo "PROMETHEUS_URL secret not configured; skipping live query"
+          fi
+
+      - name: Automatic rollback on failure
+        if: failure()
+        run: |
+          kubectl rollout undo deployment/credit-scoring-backend -n credit-scoring || true
+          kubectl rollout undo deployment/credit-scoring-frontend -n credit-scoring || true
+          kubectl rollout status deployment/credit-scoring-backend -n credit-scoring --timeout=180s || true
+          kubectl rollout status deployment/credit-scoring-frontend -n credit-scoring --timeout=120s || true

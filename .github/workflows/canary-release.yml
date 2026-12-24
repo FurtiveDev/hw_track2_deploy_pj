@@ -1,0 +1,74 @@
+name: Canary Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      canary_tag:
+        description: "Image tag for canary v2 deployment"
+        required: true
+      initial_weight:
+        description: "Initial traffic weight (%)"
+        required: false
+        default: "10"
+
+jobs:
+  canary-rollout:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ secrets.KUBECONFIG_PROD }}
+        run: |
+          mkdir -p "$HOME/.kube"
+          printf "%s" "${KUBECONFIG_B64}" | base64 -d > "$HOME/.kube/config"
+          chmod 600 "$HOME/.kube/config"
+
+      - name: Deploy canary v2 image and ingress
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          CANARY_TAG: ${{ github.event.inputs.canary_tag }}
+        run: |
+          OWNER_LOWER=$(echo "${REPO_OWNER}" | tr '[:upper:]' '[:lower:]')
+          kubectl apply -f deployment/kubernetes/backend-v2-deployment.yaml
+          kubectl apply -f deployment/kubernetes/ingress-canary.yaml
+          kubectl set image deployment/credit-scoring-backend-v2 \
+            "api=ghcr.io/${OWNER_LOWER}/credit-scoring-backend:${CANARY_TAG}" \
+            -n credit-scoring
+          kubectl rollout status deployment/credit-scoring-backend-v2 -n credit-scoring --timeout=180s
+
+      - name: Progressive traffic shift with SLO check (10 -> 50 -> 100)
+        env:
+          INITIAL_WEIGHT: ${{ github.event.inputs.initial_weight }}
+          PROMETHEUS_URL: ${{ secrets.PROMETHEUS_URL }}
+        run: |
+          for WEIGHT in "${INITIAL_WEIGHT}" 50 100; do
+            echo "Shifting canary weight to ${WEIGHT}%"
+            kubectl annotate ingress credit-scoring-ingress-canary \
+              "nginx.ingress.kubernetes.io/canary-weight=${WEIGHT}" \
+              --overwrite -n credit-scoring
+            sleep 30
+            READY=$(kubectl get deployment credit-scoring-backend-v2 -n credit-scoring -o jsonpath='{.status.readyReplicas}')
+            if [ "${READY:-0}" -lt 1 ]; then
+              echo "Canary v2 has zero ready replicas"
+              exit 1
+            fi
+            if [ -n "${PROMETHEUS_URL}" ]; then
+              QUERY='sum(rate(pd_scoring_requests_total{model_version="v2",status=~"5.."}[2m])) / clamp_min(sum(rate(pd_scoring_requests_total{model_version="v2"}[2m])), 1e-6)'
+              ERR=$(curl -sf "${PROMETHEUS_URL}/api/v1/query" --data-urlencode "query=${QUERY}" \
+                | python3 -c "import sys,json; r=json.load(sys.stdin)['data']['result']; print(r[0]['value'][1] if r else 0)")
+              echo "Canary v2 error rate at ${WEIGHT}%: ${ERR}"
+              ERR="${ERR}" python3 -c "import os,sys; sys.exit(1 if float(os.environ['ERR']) > 0.02 else 0)"
+            fi
+          done
+
+      - name: Rollback canary on failure
+        if: failure()
+        run: |
+          kubectl annotate ingress credit-scoring-ingress-canary \
+            nginx.ingress.kubernetes.io/canary-weight="0" \
+            --overwrite -n credit-scoring || true
+          kubectl rollout undo deployment/credit-scoring-backend-v2 -n credit-scoring || true

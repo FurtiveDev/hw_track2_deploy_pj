@@ -1,0 +1,63 @@
+name: Emergency Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      backend_revision:
+        description: "Optional backend revision (0 = previous)"
+        required: false
+        default: "0"
+      frontend_revision:
+        description: "Optional frontend revision (0 = previous)"
+        required: false
+        default: "0"
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    steps:
+      - name: Configure kubeconfig
+        env:
+          TARGET_ENV: ${{ github.event.inputs.environment }}
+          KUBECONFIG_PROD_B64: ${{ secrets.KUBECONFIG_PROD }}
+          KUBECONFIG_STAGING_B64: ${{ secrets.KUBECONFIG_STAGING }}
+        run: |
+          mkdir -p "$HOME/.kube"
+          if [ "${TARGET_ENV}" = "production" ]; then
+            printf "%s" "${KUBECONFIG_PROD_B64}" | base64 -d > "$HOME/.kube/config"
+          else
+            printf "%s" "${KUBECONFIG_STAGING_B64}" | base64 -d > "$HOME/.kube/config"
+          fi
+          chmod 600 "$HOME/.kube/config"
+
+      - name: Roll back backend and frontend deployments
+        env:
+          BACKEND_REV: ${{ github.event.inputs.backend_revision }}
+          FRONTEND_REV: ${{ github.event.inputs.frontend_revision }}
+        run: |
+          if [ "${BACKEND_REV}" = "0" ]; then
+            kubectl rollout undo deployment/credit-scoring-backend -n credit-scoring
+          else
+            kubectl rollout undo deployment/credit-scoring-backend --to-revision="${BACKEND_REV}" -n credit-scoring
+          fi
+          if [ "${FRONTEND_REV}" = "0" ]; then
+            kubectl rollout undo deployment/credit-scoring-frontend -n credit-scoring
+          else
+            kubectl rollout undo deployment/credit-scoring-frontend --to-revision="${FRONTEND_REV}" -n credit-scoring
+          fi
+          kubectl annotate ingress credit-scoring-ingress-canary \
+            nginx.ingress.kubernetes.io/canary-weight="0" \
+            --overwrite -n credit-scoring || true
+
+      - name: Confirm healthy rollout after rollback
+        run: |
+          kubectl rollout status deployment/credit-scoring-backend -n credit-scoring --timeout=180s
+          kubectl rollout status deployment/credit-scoring-frontend -n credit-scoring --timeout=120s

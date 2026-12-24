@@ -1,0 +1,72 @@
+name: Deploy to Staging
+
+on:
+  workflow_run:
+    workflows: ["Build, Test, Security Scan and Push"]
+    types: [completed]
+    branches: [develop, main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Docker image tag to deploy"
+        required: true
+        default: "latest"
+
+jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    environment: staging
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ secrets.KUBECONFIG_STAGING }}
+        run: |
+          mkdir -p "$HOME/.kube"
+          printf "%s" "${KUBECONFIG_B64}" | base64 -d > "$HOME/.kube/config"
+          chmod 600 "$HOME/.kube/config"
+
+      - name: Apply Kubernetes manifests with target image
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          INPUT_TAG: ${{ github.event.inputs.image_tag }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          DEFAULT_SHA: ${{ github.sha }}
+        run: |
+          OWNER_LOWER=$(echo "${REPO_OWNER}" | tr '[:upper:]' '[:lower:]')
+          IMAGE_TAG="${INPUT_TAG:-${RUN_SHA:-${DEFAULT_SHA}}}"
+          kubectl apply -f deployment/kubernetes/namespace.yaml
+          kubectl apply -f deployment/kubernetes/configmap.yaml
+          kubectl apply -f deployment/kubernetes/services.yaml
+          kubectl apply -f deployment/kubernetes/hpa.yaml
+          kubectl apply -f deployment/kubernetes/backend-deployment.yaml
+          kubectl apply -f deployment/kubernetes/frontend-deployment.yaml
+          kubectl set image deployment/credit-scoring-backend \
+            "api=ghcr.io/${OWNER_LOWER}/credit-scoring-backend:${IMAGE_TAG}" \
+            -n credit-scoring
+          kubectl set image deployment/credit-scoring-frontend \
+            "nginx=ghcr.io/${OWNER_LOWER}/credit-scoring-frontend:${IMAGE_TAG}" \
+            -n credit-scoring
+
+      - name: Wait for rollout
+        run: |
+          kubectl rollout status deployment/credit-scoring-backend -n credit-scoring --timeout=180s
+          kubectl rollout status deployment/credit-scoring-frontend -n credit-scoring --timeout=120s
+
+      - name: Smoke test staging endpoints
+        run: |
+          kubectl port-forward svc/credit-scoring-backend 8000:8000 -n credit-scoring &
+          PF_PID=$!
+          trap 'kill "${PF_PID}" 2>/dev/null || true' EXIT
+          sleep 4
+          curl -sf http://127.0.0.1:8000/health
+          curl -sf http://127.0.0.1:8000/metrics | grep -q "pd_scoring_requests_total"
+
+      - name: Automatic rollback on failure
+        if: failure()
+        run: |
+          kubectl rollout undo deployment/credit-scoring-backend -n credit-scoring || true
+          kubectl rollout undo deployment/credit-scoring-frontend -n credit-scoring || true
