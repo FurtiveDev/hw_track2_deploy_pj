@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: credit-scoring-models-pvc
+  namespace: ml-training
+  labels:
+    app.kubernetes.io/part-of: credit-scoring-mlops
+spec:
+  # Для multi-node кластера требуется RWX-хранилище (NFS/CephFS) либо передача через S3
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 1Gi

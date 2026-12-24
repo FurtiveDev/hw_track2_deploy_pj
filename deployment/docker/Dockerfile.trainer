@@ -1,0 +1,16 @@
+# Образ для Airflow KubernetesPodOperator (переобучение и экспорт ONNX, CPU-сборка PyTorch)
+FROM python:3.12-slim
+
+RUN groupadd --gid 1001 mluser && useradd --uid 1001 --gid 1001 --create-home mluser
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
+    && pip install --no-cache-dir -r requirements.txt
+
+COPY --chown=mluser:mluser src/ ./src/
+COPY --chown=mluser:mluser scripts/ ./scripts/
+COPY --chown=mluser:mluser monitoring/ ./monitoring/
+
+USER mluser
+CMD ["bash", "-c", "python scripts/model_training/train_nn.py && python scripts/model_training/onnx_conversion.py"]

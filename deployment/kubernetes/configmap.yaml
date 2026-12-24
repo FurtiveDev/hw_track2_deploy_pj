@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: credit-scoring-config
+  namespace: credit-scoring
+data:
+  MODEL_VERSION_DEFAULT: "v1"
+  AB_V2_TRAFFIC_WEIGHT: "0.2"
+  AB_ROUTING_MODE: "weighted"
+  LOG_LEVEL: "INFO"
+  ONNX_FP32_PATH: "models/credit_nn.onnx"
+  ONNX_INT8_PATH: "models/credit_nn_int8.onnx"
+  NN_PREPROCESSOR_PATH: "models/nn_preprocessor.joblib"
+  GB_MODEL_PATH: "models/model.joblib"
+  DRIFT_SUMMARY_PATH: "monitoring/reports/drift_summary.json"
