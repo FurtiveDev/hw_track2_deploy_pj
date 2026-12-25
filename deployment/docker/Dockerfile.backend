@@ -24,7 +24,9 @@ RUN if [ "$ENABLE_DVC_PULL" = "true" ] && [ -s ".dvc/config" ]; then \
 # Stage 3: Minimal non-root runtime image
 FROM python:3.12-slim AS final
 
-RUN groupadd --gid 1001 appuser && useradd --uid 1001 --gid 1001 --create-home appuser
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 1001 appuser && useradd --uid 1001 --gid 1001 --create-home appuser
 WORKDIR /app
 
 COPY --from=builder /root/.local /home/appuser/.local

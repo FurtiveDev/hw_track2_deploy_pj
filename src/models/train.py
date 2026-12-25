@@ -6,9 +6,7 @@ import json
 import os
 import sys
 
-sys.path.insert(
-    0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 import joblib  # noqa: E402
 import matplotlib  # noqa: E402
@@ -164,9 +162,7 @@ def main():
     print(f"Train: {X_train.shape}, Test: {X_test.shape}")
 
     mlflow.set_experiment("pd-default-scoring")
-    mlflow.sklearn.autolog(
-        disable=True
-    )  # логирую вручную, чтобы контролировать содержимое
+    mlflow.sklearn.autolog(disable=True)  # логирую вручную, чтобы контролировать содержимое
 
     results = {}
     best = {"roc_auc": -1.0, "pipeline": None, "name": None, "params": None}

@@ -22,14 +22,22 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Configure kubeconfig
+        id: kube
         env:
           KUBECONFIG_B64: ${{ secrets.KUBECONFIG_STAGING }}
         run: |
+          if [ -z "${KUBECONFIG_B64}" ]; then
+            echo "KUBECONFIG_STAGING secret is not configured; skipping live cluster apply"
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           mkdir -p "$HOME/.kube"
           printf "%s" "${KUBECONFIG_B64}" | base64 -d > "$HOME/.kube/config"
           chmod 600 "$HOME/.kube/config"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
 
       - name: Apply Kubernetes manifests with target image
+        if: steps.kube.outputs.configured == 'true'
         env:
           REPO_OWNER: ${{ github.repository_owner }}
           INPUT_TAG: ${{ github.event.inputs.image_tag }}
@@ -52,11 +60,13 @@ jobs:
             -n credit-scoring
 
       - name: Wait for rollout
+        if: steps.kube.outputs.configured == 'true'
         run: |
           kubectl rollout status deployment/credit-scoring-backend -n credit-scoring --timeout=180s
           kubectl rollout status deployment/credit-scoring-frontend -n credit-scoring --timeout=120s
 
       - name: Smoke test staging endpoints
+        if: steps.kube.outputs.configured == 'true'
         run: |
           kubectl port-forward svc/credit-scoring-backend 8000:8000 -n credit-scoring &
           PF_PID=$!
@@ -66,7 +76,7 @@ jobs:
           curl -sf http://127.0.0.1:8000/metrics | grep -q "pd_scoring_requests_total"
 
       - name: Automatic rollback on failure
-        if: failure()
+        if: failure() && steps.kube.outputs.configured == 'true'
         run: |
           kubectl rollout undo deployment/credit-scoring-backend -n credit-scoring || true
           kubectl rollout undo deployment/credit-scoring-frontend -n credit-scoring || true

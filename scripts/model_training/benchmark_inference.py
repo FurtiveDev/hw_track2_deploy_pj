@@ -137,24 +137,28 @@ def write_markdown_report(results: dict, val_info: dict, out_md: str) -> None:
 
     eq_text = "пройдена" if val_info["equivalence_passed"] else "не пройдена"
     int8_diff = val_info["variants"]["onnx_int8"]["max_abs_diff_vs_pt"]
-    lines.extend([
-        "",
-        f"- Проверка численной эквивалентности PyTorch FP32 и ONNX FP32 (порог 1e-4): "
-        f"**{eq_text}**",
-        f"- Сжатие ONNX INT8 относительно ONNX FP32: "
-        f"**{val_info['int8_compression_vs_onnx_fp32']}x**",
-        f"- Сжатие ONNX INT8 относительно PyTorch `.pt`: **{val_info['int8_compression_vs_pt']}x**",
-        f"- Фактическая разреженность весов (pruning): "
-        f"**{val_info['actual_sparsity'] * 100:.1f}%**",
-        f"- Ограничение динамической квантизации INT8: при близком ROC-AUC максимальное точечное "
-        f"расхождение вероятности достигает `{int8_diff:.4f}`. Для пограничных кредитных заявок "
-        f"перед полным переключением на `v2` рекомендуется калибровка или A/B-проверка.",
-        "",
-        "## 2. Задержка и пропускная способность (1 поток CPU)",
-        "",
-        "| Batch | Модель | p50 (мс) | p95 (мс) | p99 (мс) | Throughput (объектов/с) |",
-        "|---:|---|---:|---:|---:|---:|",
-    ])
+    lines.extend(
+        [
+            "",
+            f"- Проверка численной эквивалентности PyTorch FP32 и ONNX FP32 (порог 1e-4): "
+            f"**{eq_text}**",
+            f"- Сжатие ONNX INT8 относительно ONNX FP32: "
+            f"**{val_info['int8_compression_vs_onnx_fp32']}x**",
+            f"- Сжатие ONNX INT8 относительно PyTorch `.pt`: "
+            f"**{val_info['int8_compression_vs_pt']}x**",
+            f"- Фактическая разреженность весов (pruning): "
+            f"**{val_info['actual_sparsity'] * 100:.1f}%**",
+            f"- Ограничение динамической квантизации INT8: при близком ROC-AUC "
+            f"максимальное точечное расхождение вероятности достигает `{int8_diff:.4f}`. "
+            f"Для пограничных кредитных заявок перед полным переключением на `v2` "
+            f"рекомендуется калибровка или A/B-проверка.",
+            "",
+            "## 2. Задержка и пропускная способность (1 поток CPU)",
+            "",
+            "| Batch | Модель | p50 (мс) | p95 (мс) | p99 (мс) | Throughput (объектов/с) |",
+            "|---:|---|---:|---:|---:|---:|",
+        ]
+    )
     for bs in [1, 16, 64, 256]:
         bkey = f"batch_{bs}"
         for v in ["pytorch_fp32", "onnx_fp32", "onnx_int8", "onnx_pruned"]:
@@ -164,13 +168,15 @@ def write_markdown_report(results: dict, val_info: dict, out_md: str) -> None:
                 f"{r['p99_ms']:.3f} | {r['throughput_rps']:.0f} |"
             )
 
-    lines.extend([
-        "",
-        "## 3. Сравнение 1 и 4 потоков CPU (batch=1 и batch=64)",
-        "",
-        "| Потоки | Batch | Модель | p50 (мс) | Throughput (объектов/с) |",
-        "|---:|---:|---|---:|---:|",
-    ])
+    lines.extend(
+        [
+            "",
+            "## 3. Сравнение 1 и 4 потоков CPU (batch=1 и batch=64)",
+            "",
+            "| Потоки | Batch | Модель | p50 (мс) | Throughput (объектов/с) |",
+            "|---:|---:|---|---:|---:|",
+        ]
+    )
     for th in [1, 4]:
         for bs in [1, 64]:
             for v in ["onnx_fp32", "onnx_int8"]:
@@ -179,25 +185,28 @@ def write_markdown_report(results: dict, val_info: dict, out_md: str) -> None:
                     f"| {th} | {bs} | `{v}` | {r['p50_ms']:.3f} | {r['throughput_rps']:.0f} |"
                 )
 
-    lines.extend([
-        "",
-        "## 4. Рекомендации по ресурсам для промышленной среды (Yandex Cloud)",
-        "",
-        "| Профиль | Инстанс | Назначение | Обоснование |",
-        "|---|---|---|---|",
-        "| Основной online-скоринг (выбран) | CPU `standard-v2` (2-4 vCPU, 4-8 ГБ RAM) + HPA 2..10 "
-        "| Обслуживание ONNX FP32/INT8 через FastAPI "
-        "| MLP < 20 тыс. параметров; задержка batch=1 ниже 1 мс, GPU избыточен по цене |",
-        "| Batch-пересчет и обучение | CPU `standard-v2` (4 vCPU, 8 ГБ RAM, preemptible в staging) "
-        "| Airflow DAG и пакетная оценка "
-        "| Высокий throughput на batch=256 позволяет пересчитать сотни тысяч анкет за секунды |",
-        "| GPU-профиль (аналитическая оценка) | GPU `gpu-standard-v2` (NVIDIA T4, scale 0..2) "
-        "| Зарезервирован в Terraform для будущих тяжелых моделей "
-        "| Для текущего MLP добавит накладные расходы PCIe; выгоден только для крупных NN |",
-        "",
-        "![Сравнение инференса](benchmark_charts.png)",
-        "",
-    ])
+    lines.extend(
+        [
+            "",
+            "## 4. Рекомендации по ресурсам для промышленной среды (Yandex Cloud)",
+            "",
+            "| Профиль | Инстанс | Назначение | Обоснование |",
+            "|---|---|---|---|",
+            "| Основной online-скоринг (выбран) | CPU `standard-v2` (2-4 vCPU, 4-8 ГБ RAM) "
+            "+ HPA 2..10 | Обслуживание ONNX FP32/INT8 через FastAPI "
+            "| MLP < 20 тыс. параметров; задержка batch=1 ниже 1 мс, GPU избыточен по цене |",
+            "| Batch-пересчет и обучение | CPU `standard-v2` (4 vCPU, 8 ГБ RAM, preemptible "
+            "в staging) | Airflow DAG и пакетная оценка "
+            "| Высокий throughput на batch=256 позволяет пересчитать сотни тысяч анкет за "
+            "секунды |",
+            "| GPU-профиль (аналитическая оценка) | GPU `gpu-standard-v2` (NVIDIA T4, "
+            "scale 0..2) | Зарезервирован в Terraform для будущих тяжелых моделей "
+            "| Для текущего MLP добавит накладные расходы PCIe; выгоден только для крупных NN |",
+            "",
+            "![Сравнение инференса](benchmark_charts.png)",
+            "",
+        ]
+    )
 
     with open(out_md, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))

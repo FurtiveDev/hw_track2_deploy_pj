@@ -37,32 +37,20 @@ def psi(expected: np.ndarray, actual: np.ndarray, bins: int = 10) -> float:
     return float(np.sum((a_dist - e_dist) * np.log(a_dist / e_dist)))
 
 
-def psi_report(
-    reference_df: pd.DataFrame, new_df: pd.DataFrame, features: list
-) -> pd.DataFrame:
+def psi_report(reference_df: pd.DataFrame, new_df: pd.DataFrame, features: list) -> pd.DataFrame:
     rows = []
     for feature in features:
-        value = psi(
-            reference_df[feature].dropna().values, new_df[feature].dropna().values
-        )
-        level = (
-            "нет дрифта"
-            if value < 0.1
-            else ("умеренный" if value < 0.25 else "сильный")
-        )
+        value = psi(reference_df[feature].dropna().values, new_df[feature].dropna().values)
+        level = "нет дрифта" if value < 0.1 else ("умеренный" if value < 0.25 else "сильный")
         rows.append({"feature": feature, "psi": round(value, 4), "уровень": level})
     return pd.DataFrame(rows)
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Скрипт мониторинга дрифта данных (PSI)"
-    )
+    parser = argparse.ArgumentParser(description="Скрипт мониторинга дрифта данных (PSI)")
     parser.add_argument("--api", default="http://localhost:8000")
     parser.add_argument("--data", default="data/processed/processed.csv")
-    parser.add_argument(
-        "--n", type=int, default=200, help="сколько новых строк отправить в API"
-    )
+    parser.add_argument("--n", type=int, default=200, help="сколько новых строк отправить в API")
     args = parser.parse_args()
 
     df = pd.read_csv(args.data)
@@ -89,9 +77,7 @@ def main():
         resp.raise_for_status()
         data = resp.json()
         api_proba.append(
-            data["probability"]
-            if "probability" in data
-            else 1 - data["probability_no_default"]
+            data["probability"] if "probability" in data else 1 - data["probability_no_default"]
         )
     api_proba = np.array(api_proba)
 

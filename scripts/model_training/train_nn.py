@@ -88,9 +88,7 @@ def evaluate_probs(y_true: np.ndarray, probs: np.ndarray, threshold: float = 0.5
 
 def main():
     parser = argparse.ArgumentParser(description="Обучение PyTorch MLP для PD-скоринга")
-    parser.add_argument(
-        "--data", default=os.path.join(ROOT, "data", "processed", "processed.csv")
-    )
+    parser.add_argument("--data", default=os.path.join(ROOT, "data", "processed", "processed.csv"))
     parser.add_argument("--models-dir", default=os.path.join(ROOT, "models"))
     parser.add_argument("--epochs", type=int, default=25)
     parser.add_argument("--batch-size", type=int, default=256)
@@ -134,9 +132,9 @@ def main():
     train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = CreditScoringNN(
-        in_features=in_features, hidden_dims=(128, 64, 32), dropout=0.2
-    ).to(device)
+    model = CreditScoringNN(in_features=in_features, hidden_dims=(128, 64, 32), dropout=0.2).to(
+        device
+    )
 
     # Стандартный BCEWithLogitsLoss сохраняет естественную калибровку вероятностей PD
     criterion = nn.BCEWithLogitsLoss()

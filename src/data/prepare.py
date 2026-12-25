@@ -7,9 +7,7 @@ import sys
 
 import pandas as pd
 
-sys.path.insert(
-    0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from src.data.validation import validate_input  # noqa: E402
 from src.features.build_features import add_features  # noqa: E402

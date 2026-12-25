@@ -5,16 +5,12 @@ import json
 import os
 from datetime import datetime, timedelta, timezone
 
-DRIFT_SUMMARY_DEFAULT = os.getenv(
-    "DRIFT_SUMMARY_PATH", "monitoring/reports/drift_summary.json"
-)
+DRIFT_SUMMARY_DEFAULT = os.getenv("DRIFT_SUMMARY_PATH", "monitoring/reports/drift_summary.json")
 MIN_ROC_AUC_GATE = float(os.getenv("MIN_ROC_AUC_GATE", "0.75"))
 SHARED_MODELS_DIR = os.getenv("SHARED_MODELS_DIR", "models")
 
 
-def check_drift_task(
-    summary_path: str = DRIFT_SUMMARY_DEFAULT, force_retrain: bool = False
-) -> str:
+def check_drift_task(summary_path: str = DRIFT_SUMMARY_DEFAULT, force_retrain: bool = False) -> str:
     """Решает, запускать ли переобучение, по отчету дрифта или флагу force_retrain."""
     if force_retrain:
         return "retrain_model"
@@ -38,9 +34,7 @@ def validate_new_model_task(
         metrics = json.load(f)
     roc_auc = float(metrics["metrics_threshold_0_5"]["roc_auc"])
     if roc_auc < min_roc_auc:
-        raise ValueError(
-            f"Quality gate failed: ROC-AUC {roc_auc:.4f} < {min_roc_auc:.4f}"
-        )
+        raise ValueError(f"Quality gate failed: ROC-AUC {roc_auc:.4f} < {min_roc_auc:.4f}")
     version_tag = f"nn-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M')}"
     return {"approved": True, "roc_auc": roc_auc, "model_version": version_tag}
 

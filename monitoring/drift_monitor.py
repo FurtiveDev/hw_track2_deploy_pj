@@ -276,13 +276,9 @@ def compute_drift_summary(
 
 def main():
     parser = argparse.ArgumentParser(description="Мониторинг дрифта и деградации PD-модели")
-    parser.add_argument(
-        "--data", default=os.path.join(ROOT, "data", "processed", "processed.csv")
-    )
+    parser.add_argument("--data", default=os.path.join(ROOT, "data", "processed", "processed.csv"))
     parser.add_argument("--onnx", default=os.path.join(ROOT, "models", "credit_nn.onnx"))
-    parser.add_argument(
-        "--preproc", default=os.path.join(ROOT, "models", "nn_preprocessor.joblib")
-    )
+    parser.add_argument("--preproc", default=os.path.join(ROOT, "models", "nn_preprocessor.joblib"))
     parser.add_argument("--out-dir", default=os.path.join(ROOT, "monitoring", "reports"))
     parser.add_argument(
         "--simulate-drift",
@@ -297,9 +293,7 @@ def main():
     df = add_features(df)
 
     # Эталонная оценка берется строго из отложенной test-выборки (20%), не из train
-    _, test_df = train_test_split(
-        df, test_size=0.2, stratify=df[TARGET], random_state=RANDOM_STATE
-    )
+    _, test_df = train_test_split(df, test_size=0.2, stratify=df[TARGET], random_state=RANDOM_STATE)
     ref_df, cur_raw = train_test_split(
         test_df, test_size=0.5, stratify=test_df[TARGET], random_state=RANDOM_STATE
     )

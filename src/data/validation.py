@@ -26,14 +26,8 @@ raw_schema = pa.DataFrameSchema(
         "AGE": pa.Column(int, pa.Check.in_range(21, 79), nullable=False),
         "default": pa.Column(int, pa.Check.isin([0, 1]), nullable=False),
     }
-    | {
-        col: pa.Column(int, pa.Check.in_range(-2, 9), nullable=False)
-        for col in PAY_COLS
-    }
-    | {
-        col: pa.Column(float, pa.Check.ge(0), nullable=False, coerce=True)
-        for col in PAY_AMT_COLS
-    }
+    | {col: pa.Column(int, pa.Check.in_range(-2, 9), nullable=False) for col in PAY_COLS}
+    | {col: pa.Column(float, pa.Check.ge(0), nullable=False, coerce=True) for col in PAY_AMT_COLS}
     | {col: pa.Column(float, nullable=False, coerce=True) for col in BILL_COLS},
     strict=False,
 )
