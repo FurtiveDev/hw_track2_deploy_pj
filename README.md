@@ -36,6 +36,8 @@ Drift Monitor (Evidently AI / PSI + KS) -> drift_summary.json -> Airflow DAG
 | `onnx_int8` | 24.02 | 0.7696 | 0.4724 | 2.43e-01 | 0.035 | 1 112 447 /с |
 | `onnx_pruned` (30%) | 64.57 | 0.7694 | 0.4781 | 1.28e-01 | 0.026 | 855 093 /с |
 
+![Сравнение инференса PyTorch FP32 и ONNX вариантов на CPU](benchmarks/benchmark_charts.png)
+
 Основные выводы из замеров на локальном CPU (12 логических ядер, Python 3.14.7, PyTorch 2.15.0+cpu, ONNX Runtime 1.32.0):
 
 - Численная эквивалентность PyTorch FP32 и ONNX FP32 подтверждена (`max_abs_diff = 1.19e-07`, порог `1e-4`).
