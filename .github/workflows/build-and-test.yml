@@ -69,7 +69,7 @@ jobs:
           bandit -r src scripts/model_training scripts/orchestration monitoring -ll -ii
 
       - name: Filesystem vulnerability scan (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -144,7 +144,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Scan backend image (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.BACKEND_IMAGE }}:${{ github.sha }}
           severity: CRITICAL,HIGH
